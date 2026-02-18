@@ -1,4 +1,4 @@
-const Persons = ( {filterPerson})=> {
+const Persons = ( {filterPerson, handleDelete})=> {
 
 return(
 
@@ -11,6 +11,7 @@ return(
         {filterPerson.map((person) => (
           <li key={person.id}>
             {person.name} {person.number}
+            <button onClick={() => handleDelete(person.id, person.name)}> Delete </button>
           </li>
         ))}
       </ul>

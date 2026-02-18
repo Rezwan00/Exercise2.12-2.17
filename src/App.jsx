@@ -1,9 +1,9 @@
 import { useState, useEffect } from "react"
-import axios from 'axios'
+import personService from './services/person'
 import Filter from "./Filter"
 import PersonForm from "./PersonForm"
 import Persons from "./Persons"
-
+import Notification from "./components/Notifications"
 
 
 const App = ()=> {
@@ -19,6 +19,8 @@ const App = ()=> {
   const [newName, setNewName] = useState('')
   const [newNumber, setNewNumber] = useState('')
   const [filter, setFilter] = useState("")
+  const [notificationMessage, setNotificationMessage] = useState(null)
+  const [notificationType, setNotificationType] = useState(null)
 
     // const hook = () => {
 
@@ -36,11 +38,8 @@ const App = ()=> {
 
     useEffect(() => {
 
-      axios
-      .get('http://localhost:3001/persons')
-      .then(response => {
-        console.log('promise fullfilled')
-        setPersons(response.data)
+      personService.getAll().then(initialPersons => {
+        setPersons(initialPersons)
       })
 
 
@@ -68,7 +67,20 @@ const App = ()=> {
         setFilter(event.target.value)
       }
 
+      const showNotification = (message, type = 'success') => {
 
+        setNotificationMessage(message)
+        setNotificationType(type)
+  
+        setTimeout(() => {
+  
+          setNotificationMessage(null)
+          setNotificationType(null)
+  
+        }, 5000)
+  
+  
+    }
 
     const handleSubmit = (event) => {
 
@@ -77,21 +89,47 @@ const App = ()=> {
       const dubplicate = persons.filter(persons => persons.name === newName)
       const dubplicateNum = persons.filter(persons => persons.number === newNumber)
 
-      if(dubplicate.length > 0 || dubplicateNum.length > 0){
+      if(dubplicate.length > 0 || dubplicateNum.length > 0){  
 
         alert(`${newName} is already added to phonebook`)
         return;
       }
 
       const newPerson = {name: newName, number: newNumber}
-      setPersons(persons.concat(newPerson))
-      setNewName('');
-      setNewNumber('')
 
+
+    
+      
+      personService.create(newPerson).then(returnedPerson => {
+        setPersons(persons.concat(returnedPerson))
+        setNewName('')
+        setNewNumber('')
+        showNotification(`Added ${returnedPerson.name}`, 'success')
+
+      })
+        
 
     }
+  
+    const handleDelete = (id, name) => {
 
-    const filterPerson = persons.filter((persons)=> persons.name.toLowerCase().includes(filter.toLowerCase()))
+        const ok = window.confirm(`Delete ${name}?`)
+        if (!ok) return
+
+        personService.remove(id).then(() => {
+          setPersons(persons.filter(p => p.id !== id))
+        })
+        .catch(error => {
+
+          showNotification(
+            `Information of '${name}' has already been removed from the server`,
+      'error'
+          )
+        })
+    }
+
+    const filterPerson = persons.filter((persons)=> persons.name?.toLowerCase().includes(filter.toLowerCase()))
+
 
 
   return(
@@ -105,18 +143,15 @@ const App = ()=> {
       <h3> Add a new </h3>
 
    
-
+    <Notification message={notificationMessage} type={notificationType}/>
     <PersonForm onSubmit={handleSubmit} newName={newName} newNumber={newNumber} handleNnumber={handleNnumber} handleNote={handleNote}/>
 
     <h2>Numbers</h2>
    
 
-      <Persons filterPerson={filterPerson} />
+      <Persons filterPerson={filterPerson}  handleDelete={handleDelete}/>
     </>
   )
 
-
-}
-
-
+  }
 export default App
